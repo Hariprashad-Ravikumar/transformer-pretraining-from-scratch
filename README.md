@@ -84,8 +84,8 @@ very unlikely.
 ECE/Brier formulas matched to the
 [router repo](https://github.com/Hariprashad-Ravikumar/Cost-Aware-Multi-Agent-LLM-Router)'s
 calibrator report for cross-project comparability; ~249K held-out tokens fit a
-single temperature scalar, and ~249K disjoint tokens measure ECE/Brier, a genuine
-generalization test rather than a same-distribution sanity check):
+single temperature scalar, and ~249K disjoint tokens measure ECE/Brier, so the check
+tests generalization instead of reusing the same tokens):
 
 | | ECE (5 bins) | Brier score |
 |---|---|---|
@@ -95,8 +95,7 @@ generalization test rather than a same-distribution sanity check):
 
 The model's raw token-level confidence is already close to perfectly
 calibrated: the fitted temperature (1.014) is barely different from 1, and
-temperature scaling only marginally improves an already-low ECE. This is a
-real, honest finding, not a failure to find something more dramatic. Models
+temperature scaling only marginally improves an already-low ECE. Models
 trained end-to-end with softmax cross-entropy on next-token prediction are
 well documented to calibrate more naturally than classifiers trained on
 one-hot labels, because the training objective directly targets the true
@@ -121,7 +120,7 @@ consistent with induction heads emerging as a fairly sharp phase change during t
 rather than gradually (caveat: this model differs in both scale *and* training length
 from `base.pt` at once, so it isn't a clean scale-only comparison).
 
-The causal ablation sweep is what makes this more than a picture: the heads with the
+The causal ablation sweep shows that the heads with the
 highest induction score are *not* reliably the most important by ablation. On `base.pt`,
 the two strongest induction heads rank only 8th and 11th of 12 within their own layer by
 held-out loss delta when zeroed; the heads that matter most (layer 5 head 4, layer 0 head
@@ -139,13 +138,12 @@ correctness/gradient-tested against the PyTorch reference; 3/3 tests pass on the
 | PyTorch RMSNorm (baseline) | 65,484 | 22.47% |
 | Triton RMSNorm | 61,172 | 21.00% |
 
-The Triton kernel is **~6.6% slower**, not faster, and that's reported honestly rather
-than hidden. Reason: `torch.compile` already lowers the plain-PyTorch RMSNorm into a
+The Triton kernel is **~6.6% slower**, not faster. The reason is that `torch.compile` already lowers the plain-PyTorch RMSNorm into a
 fused, autotuned Triton kernel automatically as part of compiling the surrounding graph.
 The hand-written kernel is wrapped in a `torch.autograd.Function`, which forces a
 `torch.compile` graph-break around it, adding dispatch overhead the compiler's own
-fusion doesn't pay. It's a real, useful finding about when custom kernels are (and
-aren't) worth writing, not a result to paper over. Full write-up:
+fusion doesn't pay. The result shows when custom kernels are (and
+aren't) worth writing. Full write-up:
 `results/triton_benchmark.md`.
 
 **DDP / multi-GPU scaling**: deferred. `train.py` is DDP-ready (`torchrun` +
